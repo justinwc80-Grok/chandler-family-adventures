@@ -79,36 +79,48 @@
     align-items: center;
     gap: 8px;
   }
+  .trip-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .trip-grid > .empty { grid-column: 1 / -1; }
   .trip-card {
     background: var(--card);
-    border-radius: 20px;
-    margin-bottom: 14px;
+    border-radius: 16px;
     box-shadow: var(--shadow);
     position: relative;
     overflow: hidden;
-    min-height: 180px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
-  .trip-card .bg-image {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0.35;
-    z-index: 0;
+  .trip-card.expanded { grid-column: 1 / -1; cursor: default; }
+  .trip-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .trip-card.cruise { border-top: 4px solid #1a6b7a; }
+  .trip-card.disney { border-top: 4px solid #0a2a5e; }
+  .trip-card.universal { border-top: 4px solid #e31c23; }
+  .trip-card.other { border-top: 4px solid var(--gold); }
+  .tile-photo {
+    position: relative;
+    height: 92px;
+    background: #dfe6f0 center / cover no-repeat;
   }
+  .trip-card.expanded .tile-photo { height: 150px; }
   .trip-card .badge {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 48px;
-    height: 48px;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     background: white;
-    padding: 4px;
+    padding: 3px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.25);
     z-index: 2;
     object-fit: cover;
   }
+  .trip-card.expanded .badge { width: 44px; height: 44px; top: 10px; right: 10px; }
   .ears-badge {
     position: absolute;
     top: 12px;
@@ -120,16 +132,26 @@
     padding: 4px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
-  .trip-card.cruise { border-left: 5px solid #1a6b7a; }
-  .trip-card.disney { border-left: 5px solid #0a2a5e; }
-  .trip-card.universal { border-left: 5px solid #e31c23; }
-  .trip-card.other { border-left: 5px solid var(--gold); }
-  .trip-header { display: flex; justify-content: space-between; align-items: flex-start; }
-  .trip-title { font-size: 1.15rem; font-weight: 700; color: var(--blue); }
-  .trip-type { font-size: 0.75rem; background: var(--light); padding: 3px 8px; border-radius: 12px; color: var(--teal); font-weight: 600; }
-  .trip-dates { color: #666; font-size: 0.9rem; margin: 6px 0; }
-  .countdown-small { font-weight: 700; color: var(--teal); font-size: 0.95rem; }
-  .trip-meta { font-size: 0.85rem; color: #555; margin-top: 8px; line-height: 1.4; }
+  .tile-body { padding: 8px 10px 10px; }
+  .trip-card.expanded .tile-body { padding: 12px 14px 14px; }
+  .trip-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .trip-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--blue);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .trip-card.expanded .trip-title { font-size: 1.2rem; }
+  .tile-chevron { color: var(--teal); font-size: 0.8rem; line-height: 1.25; flex: none; }
+  .trip-type { font-size: 0.75rem; background: var(--light); padding: 3px 8px; border-radius: 12px; color: var(--teal); font-weight: 600; display: inline-block; }
+  .trip-dates { color: #666; font-size: 0.78rem; margin: 4px 0 2px; }
+  .trip-card.expanded .trip-dates { font-size: 0.9rem; margin: 6px 0; }
+  .countdown-small { font-weight: 700; color: var(--teal); font-size: 0.8rem; }
+  .trip-card.expanded .countdown-small { font-size: 0.95rem; }
+  .trip-details { display: none; margin-top: 6px; cursor: auto; }
+  .trip-card.expanded .trip-details { display: block; }
+  .trip-meta { font-size: 0.88rem; color: #444; margin-top: 8px; line-height: 1.45; overflow-wrap: anywhere; }
   .trip-meta strong { color: var(--blue); }
   .actions { margin-top: 12px; display: flex; gap: 8px; }
   button, .btn {
@@ -223,9 +245,9 @@
 
   <div class="trips">
     <div class="section-title">Upcoming Trips</div>
-    <div id="upcoming"></div>
+    <div id="upcoming" class="trip-grid"></div>
     <div class="section-title">Past Adventures</div>
-    <div id="past"></div>
+    <div id="past" class="trip-grid"></div>
   </div>
 </div>
 
@@ -575,34 +597,77 @@ function tripArt(t) {
   return { image: '', badge: '' };
 }
 
+const expandedTrips = new Set();
+
+function formatShortRange(a, b) {
+  const s = new Date(a + 'T00:00:00');
+  const e = new Date(b + 'T00:00:00');
+  const md = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (s.getFullYear() === e.getFullYear()) return md(s) + ' – ' + md(e) + ', ' + e.getFullYear();
+  return md(s) + ', ' + s.getFullYear() + ' – ' + md(e) + ', ' + e.getFullYear();
+}
+
+// Flights live inside notes today ("... Flights: AA 1 ..."). Pull that text out for display only.
+function splitFlights(t) {
+  const notes = String(t.notes || '');
+  let flights = String(t.flights || '').trim();
+  let rest = notes;
+  const m = /(^|\n|[.!?]\s+)\s*Flights?\s*:\s*/i.exec(notes);
+  if (m) {
+    const fromNotes = notes.slice(m.index + m[0].length).trim();
+    rest = notes.slice(0, m.index + m[1].length).trim();
+    if (!flights) flights = fromNotes;
+  }
+  return { flights: flights, notes: rest, tips: String(t.tips || '').trim() };
+}
+
+function toggleTrip(id) {
+  if (expandedTrips.has(id)) expandedTrips.delete(id);
+  else expandedTrips.add(id);
+  render();
+}
+
+function tileKey(e, id) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTrip(id); }
+}
+
 function tripCard(t) {
   const days = daysUntil(t.start);
-  const countText = days > 0 ? `${days} days away` : (days === 0 ? 'Starts today!' : 'Completed');
+  const endDays = daysUntil(t.end);
+  const countText = days > 0 ? days + ' days away' : (days === 0 ? 'Starts today!' : (endDays >= 0 ? 'Underway' : 'Completed'));
   const art = tripArt(t);
-  const bg = art.image ? `<div class="bg-image" style="background-image: url('${art.image}')"></div>` : '';
-  const badge = art.badge ? `<img class="badge" src="${art.badge}" alt="">` : '';
-  return `
-    <div class="trip-card ${t.type}">
-      ${bg}
-      ${badge}
-      <div class="card-body">
-        <div class="trip-header">
-          <div class="trip-title">${escapeHtml(t.name)}</div>
-          <span class="trip-type">${t.type}</span>
-        </div>
-        <div class="trip-dates">${formatDate(t.start)} – ${formatDate(t.end)}</div>
-        <div class="countdown-small">${countText}</div>
-        ${t.hotel ? `<div class="trip-meta"><strong>Stay:</strong> ${escapeHtml(t.hotel)}</div>` : ''}
-        ${t.confirmation ? `<div class="trip-meta"><strong>Confirmation:</strong> ${escapeHtml(t.confirmation)}</div>` : ''}
-        ${t.parks ? `<div class="trip-meta"><strong>Experiences:</strong> ${escapeHtml(t.parks)}</div>` : ''}
-        ${t.dining ? `<div class="trip-meta"><strong>Dining / LL:</strong> ${escapeHtml(t.dining)}</div>` : ''}
-        ${t.notes ? `<div class="trip-meta"><strong>Notes:</strong> ${escapeHtml(t.notes)}</div>` : ''}
-        <div class="actions">
-          <button class="secondary" onclick="editTrip('${t.id}')">Edit</button>
-          <button class="danger" onclick="deleteTrip('${t.id}')">Delete</button>
-        </div>
-      </div>
-    </div>`;
+  const photo = art.image ? ' style="background-image: url(\'' + art.image + '\')"' : '';
+  const badge = art.badge ? '<img class="badge" src="' + art.badge + '" alt="">' : '';
+  const open = expandedTrips.has(t.id);
+  const id = escapeHtml(t.id);
+  const jsId = String(t.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const parts = splitFlights(t);
+  const row = (label, value) => value ? '<div class="trip-meta"><strong>' + label + ':</strong> ' + escapeHtml(value) + '</div>' : '';
+  return '<div class="trip-card ' + escapeHtml(t.type) + (open ? ' expanded' : '') + '" data-id="' + id + '" role="button" tabindex="0"' +
+    ' aria-expanded="' + open + '" onclick="toggleTrip(\'' + jsId + '\')" onkeydown="tileKey(event, \'' + jsId + '\')">' +
+    '<div class="tile-photo"' + photo + '>' + badge + '</div>' +
+    '<div class="tile-body">' +
+      '<div class="trip-header"><div class="trip-title">' + escapeHtml(t.name) + '</div>' +
+      '<span class="tile-chevron" aria-hidden="true">' + (open ? '&#9650;' : '&#9660;') + '</span></div>' +
+      '<div class="trip-dates">' + (open ? formatDate(t.start) + ' – ' + formatDate(t.end) : formatShortRange(t.start, t.end)) + '</div>' +
+      '<div class="countdown-small">' + countText + '</div>' +
+      '<div class="trip-details" onclick="event.stopPropagation()">' +
+        (open ? '<span class="trip-type">' + escapeHtml(t.type) + '</span>' : '') +
+        row('Stay', t.hotel) +
+        row('Flights', parts.flights) +
+        row('Confirmation', t.confirmation) +
+        row('Experiences', t.parks) +
+        row('Dining / LL', t.dining) +
+        row('Notes', parts.notes) +
+        row('Tips', parts.tips) +
+        '<div class="actions">' +
+          '<button class="secondary" onclick="event.stopPropagation(); editTrip(\'' + jsId + '\')">Edit</button>' +
+          '<button class="danger" onclick="event.stopPropagation(); deleteTrip(\'' + jsId + '\')">Delete</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
 }
 
 function escapeHtml(s) {
@@ -720,9 +785,6 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(render, 60000); // update countdowns every minute
 setInterval(loadSharedTrips, 5 * 60 * 1000);
-</script>
-</body>
-</html>
 </script>
 </body>
 </html>
