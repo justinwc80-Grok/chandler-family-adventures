@@ -1,0 +1,89 @@
+{
+  "updatedAt": "2026-12-23T16:28:53-05:00",
+  "trips": [
+    {
+      "id": "las-vegas-2027-01",
+      "name": "Las Vegas",
+      "type": "other",
+      "start": "2027-01-28",
+      "end": "2027-01-31",
+      "hotel": "The Signature at MGM Grand • 145 East Harmon Avenue, Las Vegas, NV, USA 89109",
+      "confirmation": "",
+      "parks": "Joe Walsh & Friends Present VetsAid",
+      "dining": "",
+      "notes": "Flights: SAV→DCA; AA 1853 DCA→LAS; AA 3112 LAS→ORD; AA 772 ORD→DCA; DCA→SAV"
+    },
+    {
+      "id": "disney-swan-2027-02",
+      "name": "Walt Disney World Swan",
+      "type": "disney",
+      "start": "2027-02-05",
+      "end": "2027-02-07",
+      "hotel": "Walt Disney World Swan • 1200 Epcot Resort Boulevard, Lake Buena Vista, FL, USA 32830",
+      "confirmation": "",
+      "parks": "",
+      "dining": "",
+      "notes": ""
+    },
+    {
+      "id": "clemson-2027-04",
+      "name": "Clemson",
+      "type": "other",
+      "start": "2027-04-11",
+      "end": "2027-04-12",
+      "hotel": "Courtyard by Marriott Clemson • 201 Canoy Ln, Clemson, SC 29631",
+      "confirmation": "",
+      "parks": "",
+      "dining": "",
+      "notes": ""
+    },
+    {
+      "id": "disney-swan-2027-04",
+      "name": "Walt Disney World Swan",
+      "type": "disney",
+      "start": "2027-04-23",
+      "end": "2027-04-25",
+      "hotel": "Walt Disney World Swan • 1200 Epcot Resort Boulevard, Lake Buena Vista, FL, USA 32830",
+      "confirmation": "",
+      "parks": "",
+      "dining": "",
+      "notes": ""
+    },
+    {
+      "id": "europe-2027",
+      "name": "Spain, Disney Cruise, and Italy",
+      "type": "cruise",
+      "start": "2027-05-22",
+      "end": "2027-06-13",
+      "hotel": "Aerotel London Heathrow Terminal 3",
+      "confirmation": "",
+      "parks": "Spain travel; Disney Cruise; Possible Italy travel",
+      "dining": "",
+      "notes": "Spain travel, the Disney Cruise, and possible Italy travel are grouped as one adventure. The return flights leave Rome on Jun 9 and reach Savannah on Jun 10, while the Possible Italy travel block continues through Jun 13. Flights: DCA→JFK; AA 66 JFK→BCN; BA 561 FCO→LHR; AA 729 LHR→PHL; AA 2753 PHL→SAV"
+    },
+    {
+      "id": "charleston-2027-08",
+      "name": "Charleston",
+      "type": "other",
+      "start": "2027-08-06",
+      "end": "2027-08-08",
+      "hotel": "Courtyard by Marriott Charleston Historic District • 125 Calhoun Street, Charleston, SC, USA 29401",
+      "confirmation": "",
+      "parks": "Matchbox Twenty - 30",
+      "dining": "",
+      "notes": "Wedding anniversary is Aug 8, 2027, the checkout day. Matchbox Twenty concert is Aug 7."
+    },
+    {
+      "id": "disney-swan-2027-08",
+      "name": "Walt Disney World Swan",
+      "type": "disney",
+      "start": "2027-08-20",
+      "end": "2027-08-22",
+      "hotel": "Walt Disney World Swan • 1200 Epcot Resort Boulevard, Lake Buena Vista, FL, USA 32830",
+      "confirmation": "",
+      "parks": "",
+      "dining": "",
+      "notes": ""
+    }
+  ]
+}

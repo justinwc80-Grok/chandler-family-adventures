@@ -237,6 +237,14 @@
 
 <script>
 const STORAGE_KEY = 'chandler-family-trips-v1';
+const LOCAL_KEY = 'chandler-family-local-v2';
+const OLD_ID_MAP = {
+  'swan-feb-2027': 'disney-swan-2027-02',
+  'swan-apr-2027': 'disney-swan-2027-04',
+  'europe-disney-2027': 'europe-2027',
+  'swan-aug-2027': 'disney-swan-2027-08',
+  'vegas-2027': 'las-vegas-2027-01'
+};
 
 const defaultTrips = [
   {
@@ -301,16 +309,160 @@ const defaultTrips = [
   }
 ];
 
-function loadTrips() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return defaultTrips;
+let sharedTrips = defaultTrips.slice();
+
+function fingerprint(trip) {
+  return JSON.stringify({
+    id: trip.id || '',
+    name: trip.name || '',
+    type: trip.type || '',
+    start: trip.start || '',
+    end: trip.end || '',
+    hotel: trip.hotel || '',
+    confirmation: trip.confirmation || '',
+    parks: trip.parks || '',
+    dining: trip.dining || '',
+    notes: trip.notes || ''
+  });
 }
 
-function saveTrips(trips) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+function emptyLocal() {
+  return { added: [], overrides: {}, deleted: {} };
+}
+
+function migrateOldStorage() {
+  const state = emptyLocal();
+  let old = null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) old = JSON.parse(raw);
+  } catch (e) {}
+  if (!Array.isArray(old)) return state;
+
+  const oldDefaults = {};
+  defaultTrips.forEach(t => { oldDefaults[t.id] = t; });
+  const presentOld = new Set();
+
+  old.forEach(trip => {
+    if (!trip || !trip.id) return;
+    const mapped = OLD_ID_MAP[trip.id];
+    if (mapped) {
+      presentOld.add(trip.id);
+      const original = oldDefaults[trip.id];
+      if (!original || fingerprint(trip) !== fingerprint(original)) {
+        state.overrides[mapped] = { trip: Object.assign({}, trip, { id: mapped }), pending: true };
+      }
+      return;
+    }
+    if (!oldDefaults[trip.id]) state.added.push(trip);
+  });
+
+  Object.keys(oldDefaults).forEach(id => {
+    if (!presentOld.has(id)) {
+      state.deleted[OLD_ID_MAP[id]] = { pending: true };
+    }
+  });
+
+  writeLocal(state);
+  return state;
+}
+
+function readLocal() {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        added: Array.isArray(parsed.added) ? parsed.added : [],
+        overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
+        deleted: parsed.deleted && typeof parsed.deleted === 'object' ? parsed.deleted : {}
+      };
+    }
+  } catch (e) {}
+  return migrateOldStorage();
+}
+
+function writeLocal(state) {
+  localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+}
+
+function settlePending(state) {
+  let changed = false;
+  const settle = (bucket) => {
+    Object.keys(bucket).forEach(id => {
+      const entry = bucket[id];
+      if (!entry || !entry.pending) return;
+      const shared = sharedTrips.find(t => t.id === id);
+      if (!shared) {
+        delete bucket[id];
+        changed = true;
+        return;
+      }
+      entry.fingerprint = fingerprint(shared);
+      delete entry.pending;
+      changed = true;
+    });
+  };
+  settle(state.overrides);
+  settle(state.deleted);
+  if (changed) writeLocal(state);
+}
+
+function loadTrips() {
+  const state = readLocal();
+  settlePending(state);
+  const result = [];
+  sharedTrips.forEach(shared => {
+    const del = state.deleted[shared.id];
+    if (del && del.fingerprint === fingerprint(shared)) return;
+    const ov = state.overrides[shared.id];
+    if (ov && ov.trip && ov.fingerprint === fingerprint(shared)) result.push(ov.trip);
+    else result.push(shared);
+  });
+  const sharedIds = new Set(sharedTrips.map(t => t.id));
+  state.added.forEach(trip => {
+    if (trip && trip.id && !sharedIds.has(trip.id)) result.push(trip);
+  });
+  return result;
+}
+
+function saveVisibleTrip(trip) {
+  const state = readLocal();
+  const shared = sharedTrips.find(t => t.id === trip.id);
+  if (shared) {
+    state.overrides[trip.id] = { trip, fingerprint: fingerprint(shared) };
+    delete state.deleted[trip.id];
+  } else {
+    const idx = state.added.findIndex(t => t.id === trip.id);
+    if (idx >= 0) state.added[idx] = trip;
+    else state.added.push(trip);
+  }
+  writeLocal(state);
+}
+
+function deleteVisibleTrip(id) {
+  const state = readLocal();
+  const shared = sharedTrips.find(t => t.id === id);
+  if (shared) {
+    state.deleted[id] = { fingerprint: fingerprint(shared) };
+    delete state.overrides[id];
+  } else {
+    state.added = state.added.filter(t => t.id !== id);
+  }
+  writeLocal(state);
+}
+
+async function loadSharedTrips() {
+  try {
+    const res = await fetch('trips.json?ts=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : data.trips;
+    if (Array.isArray(list) && list.length) {
+      sharedTrips = list;
+      render();
+    }
+  } catch (e) {}
 }
 
 function daysUntil(dateStr) {
@@ -423,9 +575,7 @@ function saveTrip(e) {
     dining: document.getElementById('dining').value.trim(),
     notes: document.getElementById('notes').value.trim()
   };
-  const idx = trips.findIndex(t => t.id === id);
-  if (idx >= 0) trips[idx] = trip; else trips.push(trip);
-  saveTrips(trips);
+  saveVisibleTrip(trip);
   closeModal();
   render();
 }
@@ -438,8 +588,7 @@ function editTrip(id) {
 
 function deleteTrip(id) {
   if (!confirm('Delete this trip?')) return;
-  let trips = loadTrips().filter(t => t.id !== id);
-  saveTrips(trips);
+  deleteVisibleTrip(id);
   render();
 }
 
@@ -458,9 +607,10 @@ function importData(input) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const trips = JSON.parse(reader.result);
-      if (Array.isArray(trips)) {
-        saveTrips(trips);
+      const parsed = JSON.parse(reader.result);
+      const trips = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.trips) ? parsed.trips : null);
+      if (trips) {
+        importVisibleTrips(trips);
         render();
         alert('Trips imported!');
       }
@@ -470,9 +620,37 @@ function importData(input) {
   input.value = '';
 }
 
+function importVisibleTrips(trips) {
+  const state = emptyLocal();
+  const sharedById = {};
+  sharedTrips.forEach(t => { sharedById[t.id] = t; });
+  const seen = new Set();
+  trips.forEach(trip => {
+    if (!trip || !trip.id) return;
+    const shared = sharedById[trip.id] || sharedById[OLD_ID_MAP[trip.id]];
+    if (shared) {
+      seen.add(shared.id);
+      if (fingerprint(Object.assign({}, trip, { id: shared.id })) !== fingerprint(shared)) {
+        state.overrides[shared.id] = { trip: Object.assign({}, trip, { id: shared.id }), fingerprint: fingerprint(shared) };
+      }
+      return;
+    }
+    state.added.push(trip);
+  });
+  sharedTrips.forEach(shared => {
+    if (!seen.has(shared.id)) state.deleted[shared.id] = { fingerprint: fingerprint(shared) };
+  });
+  writeLocal(state);
+}
+
 // Initial render + live updates
 render();
+loadSharedTrips();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) loadSharedTrips();
+});
 setInterval(render, 60000); // update countdowns every minute
+setInterval(loadSharedTrips, 5 * 60 * 1000);
 </script>
 </body>
 </html>
