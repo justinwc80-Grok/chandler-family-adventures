@@ -1,0 +1,15 @@
+{
+  "name": "Chandler Family Adventures",
+  "short_name": "Chandler Adventures",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a2a5e",
+  "theme_color": "#0a2a5e",
+  "icons": [
+    {
+      "src": "logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

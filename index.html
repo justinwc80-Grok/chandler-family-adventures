@@ -1,12 +1,478 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chandler Family Adventures</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chandler Adventures">
+<link rel="apple-touch-icon" href="logo.jpg">
+<title>Chandler Family Adventures</title>
+<style>
+  :root {
+    --blue: #0a2a5e;
+    --gold: #d4af37;
+    --teal: #1a6b7a;
+    --light: #f8f4ee;
+    --card: #ffffff;
+    --shadow: 0 8px 32px rgba(10,42,94,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--blue) 0%, #1a4a8a 40%, var(--light) 40%);
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+  header {
+    text-align: center;
+    padding: 24px 16px 16px;
+    color: white;
+  }
+  header img.logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    margin-bottom: 8px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  header p { opacity: 0.85; font-size: 0.9rem; margin-top: 4px; }
+  .countdown-hero {
+    background: var(--card);
+    margin: 0 16px 20px;
+    border-radius: 24px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .countdown-hero::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--gold), var(--teal));
+  }
+  .countdown-hero h2 { font-size: 1.1rem; color: var(--blue); margin-bottom: 8px; }
+  .big-count {
+    font-size: 3.2rem;
+    font-weight: 800;
+    color: var(--blue);
+    line-height: 1;
+  }
+  .big-count span { font-size: 1rem; font-weight: 500; color: #666; }
+  .next-details { margin-top: 12px; font-size: 0.95rem; color: #444; }
+  .trips { padding: 0 16px; }
+  .section-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin: 20px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trip-card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .trip-card.cruise { border-left: 5px solid #1a6b7a; }
+  .trip-card.disney { border-left: 5px solid #0a2a5e; }
+  .trip-card.universal { border-left: 5px solid #e31c23; }
+  .trip-card.other { border-left: 5px solid var(--gold); }
+  .trip-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .trip-title { font-size: 1.15rem; font-weight: 700; color: var(--blue); }
+  .trip-type { font-size: 0.75rem; background: var(--light); padding: 3px 8px; border-radius: 12px; color: var(--teal); font-weight: 600; }
+  .trip-dates { color: #666; font-size: 0.9rem; margin: 6px 0; }
+  .countdown-small { font-weight: 700; color: var(--teal); font-size: 0.95rem; }
+  .trip-meta { font-size: 0.85rem; color: #555; margin-top: 8px; line-height: 1.4; }
+  .trip-meta strong { color: var(--blue); }
+  .actions { margin-top: 12px; display: flex; gap: 8px; }
+  button, .btn {
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.secondary { background: #eee; color: var(--blue); }
+  button.danger { background: #c0392b; }
+  .fab {
+    position: fixed;
+    bottom: 24px;
+    right: 20px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: var(--blue);
+    font-size: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 20px rgba(212,175,55,0.5);
+    z-index: 100;
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal.open { display: flex; }
+  .modal-content {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-content h3 { margin-bottom: 16px; color: var(--blue); }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 4px; color: #333; }
+  input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .form-actions button { flex: 1; }
+  .empty { text-align: center; color: #888; padding: 40px 20px; }
+  .toolbar { display: flex; gap: 8px; margin: 10px 16px; flex-wrap: wrap; }
+  .toolbar button { font-size: 0.8rem; padding: 8px 12px; }
+  @media (min-width: 700px) {
+    body { background: var(--light); }
+    .container { max-width: 700px; margin: 0 auto; }
+  }
+</style>
 </head>
 <body>
-  <h1>Chandler Family Adventures</h1>
-  <p>This page is a placeholder. The app will be published here.</p>
+<div class="container">
+  <header>
+    <img src="logo.jpg" alt="Chandler Family" class="logo">
+    <h1>Chandler Family Adventures</h1>
+    <p>Disney • Universal • Cruises • Parks</p>
+  </header>
+
+  <div id="countdown-hero" class="countdown-hero">
+    <h2>Next Adventure</h2>
+    <div class="big-count" id="big-count">--</div>
+    <div class="next-details" id="next-details">Loading trips...</div>
+  </div>
+
+  <div class="toolbar">
+    <button onclick="exportData()">Export Backup</button>
+    <button class="secondary" onclick="document.getElementById('import-file').click()">Import Backup</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+  </div>
+
+  <div class="trips">
+    <div class="section-title">Upcoming Trips</div>
+    <div id="upcoming"></div>
+    <div class="section-title">Past Adventures</div>
+    <div id="past"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3 id="modal-title">Add Trip</h3>
+    <form id="trip-form" onsubmit="saveTrip(event)">
+      <input type="hidden" id="trip-id">
+      <label>Trip Name</label>
+      <input id="name" required placeholder="e.g. Disney Destiny Cruise">
+      <label>Type</label>
+      <select id="type">
+        <option value="cruise">Disney Cruise</option>
+        <option value="disney">Disney World / Parks</option>
+        <option value="universal">Universal Studios</option>
+        <option value="other">Other Trip</option>
+      </select>
+      <label>Start Date</label>
+      <input type="date" id="start" required>
+      <label>End Date</label>
+      <input type="date" id="end" required>
+      <label>Hotel / Resort</label>
+      <input id="hotel" placeholder="e.g. Deluxe Family Oceanview, Stateroom 8128">
+      <label>Confirmation #</label>
+      <input id="confirmation" placeholder="Reservation or confirmation number">
+      <label>Parks / Experiences</label>
+      <textarea id="parks" placeholder="Magic Kingdom, Epcot, Hollywood Studios, Islands of Adventure..."></textarea>
+      <label>Dining / Lightning Lane</label>
+      <textarea id="dining" placeholder="Dining reservations, Lightning Lane plans..."></textarea>
+      <label>Family Notes / Packing</label>
+      <textarea id="notes" placeholder="Notes, packing lists, special requests..."></textarea>
+      <div class="form-actions">
+        <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit">Save Trip</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'chandler-family-trips-v1';
+
+const defaultTrips = [
+  {
+    id: 'swan-feb-2027',
+    name: 'Walt Disney World Swan',
+    type: 'disney',
+    start: '2027-02-05',
+    end: '2027-02-07',
+    hotel: 'Walt Disney World Swan • 1200 Epcot Resort Boulevard, Lake Buena Vista, FL',
+    confirmation: '',
+    parks: 'Disney World resort stay.',
+    dining: '',
+    notes: 'Family calendar.'
+  },
+  {
+    id: 'swan-apr-2027',
+    name: 'Walt Disney World Swan (April)',
+    type: 'disney',
+    start: '2027-04-23',
+    end: '2027-04-25',
+    hotel: 'Walt Disney World Swan • 1200 Epcot Resort Boulevard',
+    confirmation: '',
+    parks: 'Disney World resort.',
+    dining: '',
+    notes: ''
+  },
+  {
+    id: 'europe-disney-2027',
+    name: 'Europe + Disney Cruise Adventure',
+    type: 'cruise',
+    start: '2027-05-22',
+    end: '2027-06-13',
+    hotel: 'Spain (May 22–28) → Disney Cruise → Italy (Jun 8–13)',
+    confirmation: '',
+    parks: 'Overall trip: Spain travel (May 22–28; AA 66 JFK→BCN May 26) → Disney Cruise (May 29 – June 7) → Possible Italy travel (Jun 8–13). Return via Aerotel London Heathrow (Jun 9–10) with BA 561 FCO→LHR then AA 729 LHR→PHL and AA 2753 PHL→SAV.',
+    dining: '',
+    notes: 'Spain, Disney Cruise, and Italy connected as one overall European adventure. Italy is marked as possible in the calendar.'
+  },
+  {
+    id: 'swan-aug-2027',
+    name: 'Walt Disney World Swan (August 2027)',
+    type: 'disney',
+    start: '2027-08-20',
+    end: '2027-08-22',
+    hotel: 'Walt Disney World Swan • 1200 Epcot Resort Boulevard',
+    confirmation: '',
+    parks: 'Disney World resort.',
+    dining: '',
+    notes: ''
+  },
+  {
+    id: 'vegas-2027',
+    name: 'Las Vegas – The Signature at MGM Grand',
+    type: 'other',
+    start: '2027-01-29',
+    end: '2027-01-31',
+    hotel: 'The Signature at MGM Grand • 145 East Harmon Avenue, Las Vegas, NV',
+    confirmation: '',
+    parks: '',
+    dining: '',
+    notes: 'Flights: AA 1853 DCA→LAS Jan 29; return via ORD Jan 31.'
+  }
+];
+
+function loadTrips() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return defaultTrips;
+}
+
+function saveTrips(trips) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+}
+
+function daysUntil(dateStr) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const target = new Date(dateStr + 'T00:00:00');
+  const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  return diff;
+}
+
+function formatDate(d) {
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function render() {
+  const trips = loadTrips().sort((a,b) => a.start.localeCompare(b.start));
+  const today = new Date().toISOString().slice(0,10);
+  const upcoming = trips.filter(t => t.end >= today);
+  const past = trips.filter(t => t.end < today).reverse();
+
+  // Hero countdown
+  const hero = document.getElementById('countdown-hero');
+  const big = document.getElementById('big-count');
+  const details = document.getElementById('next-details');
+  if (upcoming.length) {
+    const next = upcoming[0];
+    const days = daysUntil(next.start);
+    if (days > 0) {
+      big.innerHTML = days + '<span> days</span>';
+      details.innerHTML = `<strong>${next.name}</strong><br>${formatDate(next.start)} – ${formatDate(next.end)}`;
+    } else if (days === 0) {
+      big.innerHTML = 'Today!';
+      details.innerHTML = `<strong>${next.name}</strong> starts today`;
+    } else {
+      big.innerHTML = 'Now!';
+      details.innerHTML = `<strong>${next.name}</strong> is underway`;
+    }
+  } else {
+    big.innerHTML = '—';
+    details.innerHTML = 'No upcoming trips. Add one!';
+  }
+
+  document.getElementById('upcoming').innerHTML = upcoming.length
+    ? upcoming.map(tripCard).join('')
+    : '<div class="empty">No upcoming trips yet.</div>';
+  document.getElementById('past').innerHTML = past.length
+    ? past.map(tripCard).join('')
+    : '<div class="empty">Past trips will appear here.</div>';
+}
+
+function tripCard(t) {
+  const days = daysUntil(t.start);
+  const countText = days > 0 ? `${days} days away` : (days === 0 ? 'Starts today!' : 'Completed');
+  return `
+    <div class="trip-card ${t.type}">
+      <div class="trip-header">
+        <div class="trip-title">${escapeHtml(t.name)}</div>
+        <span class="trip-type">${t.type}</span>
+      </div>
+      <div class="trip-dates">${formatDate(t.start)} – ${formatDate(t.end)}</div>
+      <div class="countdown-small">${countText}</div>
+      ${t.hotel ? `<div class="trip-meta"><strong>Stay:</strong> ${escapeHtml(t.hotel)}</div>` : ''}
+      ${t.confirmation ? `<div class="trip-meta"><strong>Confirmation:</strong> ${escapeHtml(t.confirmation)}</div>` : ''}
+      ${t.parks ? `<div class="trip-meta"><strong>Experiences:</strong> ${escapeHtml(t.parks)}</div>` : ''}
+      ${t.dining ? `<div class="trip-meta"><strong>Dining / LL:</strong> ${escapeHtml(t.dining)}</div>` : ''}
+      ${t.notes ? `<div class="trip-meta"><strong>Notes:</strong> ${escapeHtml(t.notes)}</div>` : ''}
+      <div class="actions">
+        <button class="secondary" onclick="editTrip('${t.id}')">Edit</button>
+        <button class="danger" onclick="deleteTrip('${t.id}')">Delete</button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+}
+
+function openModal(trip) {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal-title').textContent = trip ? 'Edit Trip' : 'Add Trip';
+  document.getElementById('trip-id').value = trip ? trip.id : '';
+  document.getElementById('name').value = trip ? trip.name : '';
+  document.getElementById('type').value = trip ? trip.type : 'cruise';
+  document.getElementById('start').value = trip ? trip.start : '';
+  document.getElementById('end').value = trip ? trip.end : '';
+  document.getElementById('hotel').value = trip ? (trip.hotel||'') : '';
+  document.getElementById('confirmation').value = trip ? (trip.confirmation||'') : '';
+  document.getElementById('parks').value = trip ? (trip.parks||'') : '';
+  document.getElementById('dining').value = trip ? (trip.dining||'') : '';
+  document.getElementById('notes').value = trip ? (trip.notes||'') : '';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function saveTrip(e) {
+  e.preventDefault();
+  const trips = loadTrips();
+  const id = document.getElementById('trip-id').value || 'trip-' + Date.now();
+  const trip = {
+    id,
+    name: document.getElementById('name').value.trim(),
+    type: document.getElementById('type').value,
+    start: document.getElementById('start').value,
+    end: document.getElementById('end').value,
+    hotel: document.getElementById('hotel').value.trim(),
+    confirmation: document.getElementById('confirmation').value.trim(),
+    parks: document.getElementById('parks').value.trim(),
+    dining: document.getElementById('dining').value.trim(),
+    notes: document.getElementById('notes').value.trim()
+  };
+  const idx = trips.findIndex(t => t.id === id);
+  if (idx >= 0) trips[idx] = trip; else trips.push(trip);
+  saveTrips(trips);
+  closeModal();
+  render();
+}
+
+function editTrip(id) {
+  const trips = loadTrips();
+  const trip = trips.find(t => t.id === id);
+  if (trip) openModal(trip);
+}
+
+function deleteTrip(id) {
+  if (!confirm('Delete this trip?')) return;
+  let trips = loadTrips().filter(t => t.id !== id);
+  saveTrips(trips);
+  render();
+}
+
+function exportData() {
+  const data = JSON.stringify(loadTrips(), null, 2);
+  const blob = new Blob([data], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chandler-family-trips.json';
+  a.click();
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const trips = JSON.parse(reader.result);
+      if (Array.isArray(trips)) {
+        saveTrips(trips);
+        render();
+        alert('Trips imported!');
+      }
+    } catch (e) { alert('Invalid file'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// Initial render + live updates
+render();
+setInterval(render, 60000); // update countdowns every minute
+</script>
 </body>
 </html>
