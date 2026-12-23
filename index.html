@@ -82,11 +82,43 @@
   .trip-card {
     background: var(--card);
     border-radius: 20px;
-    padding: 18px;
     margin-bottom: 14px;
     box-shadow: var(--shadow);
     position: relative;
     overflow: hidden;
+    min-height: 180px;
+  }
+  .trip-card .bg-image {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.35;
+    z-index: 0;
+  }
+  .trip-card .badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: white;
+    padding: 4px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    z-index: 2;
+    object-fit: cover;
+  }
+  .ears-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: white;
+    padding: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
   .trip-card.cruise { border-left: 5px solid #1a6b7a; }
   .trip-card.disney { border-left: 5px solid #0a2a5e; }
@@ -513,25 +545,62 @@ function render() {
     : '<div class="empty">Past trips will appear here.</div>';
 }
 
+
+const TRIP_ART = {
+  'las-vegas-2027-01': { image: 'vegas.jpg', badge: 'badge-vegas.jpg' },
+  'vegas-2027': { image: 'vegas.jpg', badge: 'badge-vegas.jpg' },
+  'disney-swan-2027-02': { image: 'castle.jpg', badge: 'badge-ears.jpg' },
+  'swan-feb-2027': { image: 'castle.jpg', badge: 'badge-ears.jpg' },
+  'clemson-2027-04': { image: 'clemson.jpg', badge: 'badge-paw.jpg' },
+  'clemson-2027': { image: 'clemson.jpg', badge: 'badge-paw.jpg' },
+  'disney-swan-2027-04': { image: 'castle.jpg', badge: 'badge-ears.jpg' },
+  'swan-apr-2027': { image: 'castle.jpg', badge: 'badge-ears.jpg' },
+  'europe-2027': { image: 'ship.jpg', badge: 'badge-ship.jpg' },
+  'europe-disney-2027': { image: 'ship.jpg', badge: 'badge-ship.jpg' },
+  'charleston-2027-08': { image: 'charleston.jpg', badge: 'badge-europe.jpg' },
+  'charleston-2027': { image: 'charleston.jpg', badge: 'badge-europe.jpg' },
+  'disney-swan-2027-08': { image: 'castle.jpg', badge: 'badge-ears.jpg' },
+  'swan-aug-2027': { image: 'castle.jpg', badge: 'badge-ears.jpg' }
+};
+
+function tripArt(t) {
+  if (t.image || t.badge) return { image: t.image || '', badge: t.badge || '' };
+  if (TRIP_ART[t.id]) return TRIP_ART[t.id];
+  const name = String(t.name || '').toLowerCase();
+  if (name.includes('vegas')) return { image: 'vegas.jpg', badge: 'badge-vegas.jpg' };
+  if (name.includes('clemson')) return { image: 'clemson.jpg', badge: 'badge-paw.jpg' };
+  if (name.includes('charleston')) return { image: 'charleston.jpg', badge: 'badge-europe.jpg' };
+  if (name.includes('spain') || name.includes('italy') || name.includes('europe') || t.type === 'cruise') return { image: 'ship.jpg', badge: 'badge-ship.jpg' };
+  if (t.type === 'disney' || name.includes('disney') || name.includes('swan')) return { image: 'castle.jpg', badge: 'badge-ears.jpg' };
+  return { image: '', badge: '' };
+}
+
 function tripCard(t) {
   const days = daysUntil(t.start);
   const countText = days > 0 ? `${days} days away` : (days === 0 ? 'Starts today!' : 'Completed');
+  const art = tripArt(t);
+  const bg = art.image ? `<div class="bg-image" style="background-image: url('${art.image}')"></div>` : '';
+  const badge = art.badge ? `<img class="badge" src="${art.badge}" alt="">` : '';
   return `
     <div class="trip-card ${t.type}">
-      <div class="trip-header">
-        <div class="trip-title">${escapeHtml(t.name)}</div>
-        <span class="trip-type">${t.type}</span>
-      </div>
-      <div class="trip-dates">${formatDate(t.start)} – ${formatDate(t.end)}</div>
-      <div class="countdown-small">${countText}</div>
-      ${t.hotel ? `<div class="trip-meta"><strong>Stay:</strong> ${escapeHtml(t.hotel)}</div>` : ''}
-      ${t.confirmation ? `<div class="trip-meta"><strong>Confirmation:</strong> ${escapeHtml(t.confirmation)}</div>` : ''}
-      ${t.parks ? `<div class="trip-meta"><strong>Experiences:</strong> ${escapeHtml(t.parks)}</div>` : ''}
-      ${t.dining ? `<div class="trip-meta"><strong>Dining / LL:</strong> ${escapeHtml(t.dining)}</div>` : ''}
-      ${t.notes ? `<div class="trip-meta"><strong>Notes:</strong> ${escapeHtml(t.notes)}</div>` : ''}
-      <div class="actions">
-        <button class="secondary" onclick="editTrip('${t.id}')">Edit</button>
-        <button class="danger" onclick="deleteTrip('${t.id}')">Delete</button>
+      ${bg}
+      ${badge}
+      <div class="card-body">
+        <div class="trip-header">
+          <div class="trip-title">${escapeHtml(t.name)}</div>
+          <span class="trip-type">${t.type}</span>
+        </div>
+        <div class="trip-dates">${formatDate(t.start)} – ${formatDate(t.end)}</div>
+        <div class="countdown-small">${countText}</div>
+        ${t.hotel ? `<div class="trip-meta"><strong>Stay:</strong> ${escapeHtml(t.hotel)}</div>` : ''}
+        ${t.confirmation ? `<div class="trip-meta"><strong>Confirmation:</strong> ${escapeHtml(t.confirmation)}</div>` : ''}
+        ${t.parks ? `<div class="trip-meta"><strong>Experiences:</strong> ${escapeHtml(t.parks)}</div>` : ''}
+        ${t.dining ? `<div class="trip-meta"><strong>Dining / LL:</strong> ${escapeHtml(t.dining)}</div>` : ''}
+        ${t.notes ? `<div class="trip-meta"><strong>Notes:</strong> ${escapeHtml(t.notes)}</div>` : ''}
+        <div class="actions">
+          <button class="secondary" onclick="editTrip('${t.id}')">Edit</button>
+          <button class="danger" onclick="deleteTrip('${t.id}')">Delete</button>
+        </div>
       </div>
     </div>`;
 }
@@ -651,6 +720,9 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(render, 60000); // update countdowns every minute
 setInterval(loadSharedTrips, 5 * 60 * 1000);
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
